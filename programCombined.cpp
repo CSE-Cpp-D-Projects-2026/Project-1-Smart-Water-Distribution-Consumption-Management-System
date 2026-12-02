@@ -560,11 +560,146 @@ class WaterDistribution
         }while(choice!=3);
     }
 };
+class Waterconsumption
+{
+public:
+    bool exists(string id)
+    {
+        ifstream file("consumption.txt");
+        string line;
+        while(getline(file,line))
+        {
+            if(line.substr(0,line.find("|"))==id)
+                return true;
+        }
+        return false;
+    }
+    void record()
+    {
+        string cid,did,hid,date,line;
+        int allocated=0,consumed,remaining;
+        bool found=false;
+        cout<<"Enter Consumption ID: ";
+        getline(cin,cid);
+        if(exists(cid))
+        {
+            cout<<"Duplicate consumption ID";
+            return;
+        }
+        cout<<"Enter Distribution ID: ";
+        getline(cin,did);
+        ifstream df("distribution.txt");
+        while(getline(df,line))
+        {
+            size_t p1=line.find("|");
+            size_t p2=line.find("|",p1+1);
+            size_t p3=line.find("|",p2+1);
+            size_t p4=line.find("|",p3+1);
+            size_t p5=line.find("|",p4+1);
+            if(p5!=string::npos&&line.substr(0,p1)==did)
+            {
+                hid=line.substr(p1+1,p2-p1-1);
+                allocated=stoi(line.substr(p4+1,p5-p4-1));
+                found=true;
+                break;
+            }
+        }
+        df.close();
+        if(!found)
+        {
+            cout<<"Distribution ID not found";
+            return;
+        }
+        ifstream cf("consumption.txt");
+        while(getline(cf,line))
+        {
+            size_t p1=line.find("|");
+            size_t p2=line.find("|",p1+1);
+            size_t p3=line.find("|",p2+1);
+
+            if(p3!=string::npos&&line.substr(p2+1,p3-p2-1)==did)
+            {
+                cout<<"Consumption already recorded for this distribution";
+                cf.close();
+                return;
+            }
+        }
+        cf.close();
+        cout<<"Household ID: "<<hid;
+        cout<<"\nAllocated Quantity: "<<allocated<<" litres";
+        cout<<"\nEnter Date: ";
+        getline(cin,date);
+        cout<<"Enter Actual Consumed Quantity: ";
+        cin>>consumed;
+        cin.ignore(10000,'\n');
+        if(consumed<=0||consumed>allocated)
+        {
+            cout<<"Invalid consumption quantity";
+            return;
+        }
+        remaining=allocated-consumed;
+        ofstream file("consumption.txt",ios::app);
+        file<<cid<<"|"<<hid<<"|"<<did<<"|"<<date<<"|"
+            <<allocated<<"|"<<consumed<<"|"<<remaining<<endl;
+        file.close();
+        cout<<"\nConsumption recorded successfully";
+        cout<<"\nRemaining Quantity: "<<remaining<<" litres";
+    }
+    void display()
+    {
+        ifstream file("consumption.txt");
+        string line;
+        bool found=false;
+        while(getline(file,line))
+        {
+            size_t p1=line.find("|");
+            size_t p2=line.find("|",p1+1);
+            size_t p3=line.find("|",p2+1);
+            size_t p4=line.find("|",p3+1);
+            size_t p5=line.find("|",p4+1);
+            size_t p6=line.find("|",p5+1);
+            if(p6==string::npos)
+                continue;
+            cout<<"\nConsumption ID: "<<line.substr(0,p1);
+            cout<<"\nHousehold ID: "<<line.substr(p1+1,p2-p1-1);
+            cout<<"\nDistribution ID: "<<line.substr(p2+1,p3-p2-1);
+            cout<<"\nDate: "<<line.substr(p3+1,p4-p3-1);
+            cout<<"\nAllocated quantity: "<<line.substr(p4+1,p5-p4-1);
+            cout<<"\nActual consumed: "<<line.substr(p5+1,p6-p5-1);
+            cout<<"\nRemaining quantity: "<<line.substr(p6+1)<<" litres\n";
+            found=true;
+        }
+        file.close();
+        if(!found)
+            cout<<"No consumption records found";
+    }
+    void menu()
+    {
+        int choice;
+        do
+        {
+            cout<<"\n1.Record consumption";
+            cout<<"\n2.Display consumption";
+            cout<<"\n3.Exit";
+            cout<<"\nEnter your choice: ";
+            cin>>choice;
+            cin.ignore(10000,'\n');
+            switch(choice)
+            {
+                case 1:record();break;
+                case 2:display();break;
+                case 3:cout<<"Exiting";break;
+                default:cout<<"Invalid choice";
+            }
+        }while(choice!=3);
+    }
+};
 int main()
 {
     household h;
     Tank t;
     WaterDistribution w;
+    Waterconsumption c;
     int choice;
     do
     {
@@ -572,7 +707,8 @@ int main()
         cout<<"\n1.Household Management";
         cout<<"\n2.Tank Management";
         cout<<"\n3.Water distribution";
-        cout<<"\n4.Exit.......";
+        cout<<"\n4.Water consumption";
+        cout<<"\n5.Exit.......";
         cout<<"\nEnter choice: ";
         cin>>choice;
         cin.ignore(10000,'\n');
@@ -581,9 +717,10 @@ int main()
             case 1:h.menu();break;
             case 2:t.menu();break;
             case 3:w.menu();break;
-            case 4:cout<<"Exiting...\n";break;
+            case 4:c.menu();break;
+            case 5:cout<<"Exiting...\n";break;
             default:cout<<"Invalid choice\n";
         }
-    }while(choice!=4);
+    }while(choice!=5);
     return 0;
 }
